@@ -40,7 +40,7 @@ export const customHttpException = (error: any, status?: string) => {
   );
 };
 
-const transporter = nodemailer.createTransport({
+export const transporter = nodemailer.createTransport({
   host: 'mail.blindsandcurtains.ae',
   port: 465,
   secure: true,

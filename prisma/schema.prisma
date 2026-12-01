@@ -313,6 +313,16 @@ model salesProducts {
   @@index([phoneE164])
 }
 
+// One row per unpaid checkout the order team has been emailed about
+// (src/abandoned-checkouts). A table of its own rather than a salesProducts
+// column: if this code goes live before the migration, only the alert job
+// fails, never checkout or the order pages.
+model abandonedCheckoutAlerts {
+  id      Int      @id @default(autoincrement())
+  orderId String   @unique
+  sentAt  DateTime @default(now())
+}
+
 // One row per WhatsApp button click on the storefront, with the source ref
 // added to the prefilled message (e.g. "GADS-spc-flooring-dubai|spc-flooring").
 // No personal data.
