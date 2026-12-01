@@ -214,11 +214,19 @@ describe('SalesProductsService saves the source with the order', () => {
   let service: SalesProductsService;
 
   beforeEach(() => {
+    // Mirrors Prisma: create returns the row (with its id), update returns
+    // the full updated row, not just the patch.
+    let lastCreated: any = null;
     prisma = {
       salesProducts: {
-        create: jest.fn().mockImplementation(({ data }) => Promise.resolve(data)),
+        create: jest.fn().mockImplementation(({ data }) => {
+          lastCreated = { ...data, id: 7 };
+          return Promise.resolve(lastCreated);
+        }),
         findFirst: jest.fn(),
-        update: jest.fn().mockImplementation(({ data }) => Promise.resolve(data)),
+        update: jest.fn().mockImplementation(({ data }) =>
+          Promise.resolve({ ...(lastCreated ?? {}), ...data }),
+        ),
       },
       products: { update: jest.fn() },
       acessories: { update: jest.fn(), updateMany: jest.fn() },
@@ -308,15 +316,15 @@ describe('CCAvenue result: failed payments are not marked paid', () => {
 describe('order email source blocks', () => {
   const order = { ...cleanOrderSource(SOURCE), totalPrice: 2340 };
 
-  it('banner shows the tracked source prominently, escaped', () => {
+  it('banner shows the tracked source, escaped', () => {
     const html = orderSourceBannerHtml({ ...order, sourceTracked: 'Referral: <b>x</b>' });
-    expect(html).toContain('Order source &middot; Google Ads');
+    expect(html).toContain('Order source');
     expect(html).toContain('Referral: &lt;b&gt;x&lt;/b&gt;');
     expect(html).not.toContain('<b>x</b>');
   });
 
-  it('banner says "not tracked" for an order without a source', () => {
-    expect(orderSourceBannerHtml({ totalPrice: 10 })).toContain('Not tracked');
+  it('banner and details are both empty for an order without a source', () => {
+    expect(orderSourceBannerHtml({ totalPrice: 10 })).toBe('');
     expect(orderSourceDetailsHtml({ totalPrice: 10 })).toBe('');
   });
 

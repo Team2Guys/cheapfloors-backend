@@ -3,7 +3,9 @@
  * how to reach them, where they came from and what was in the cart. Team only;
  * the customer never gets this email.
  */
-import { transporter } from '../utils/helper';
+// The shared mailer: it pauses all sending after a rejected SMTP login so the
+// host's firewall does not block the server.
+import { transporter } from '../utils/mailer';
 import {
   formatDubaiTime,
   OrderSourceForEmail,
