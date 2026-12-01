@@ -4,5 +4,11 @@
   "buildCommand": "npm run build",
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "crons": [
+    {
+      "path": "/backend/cron/abandoned-checkouts",
+      "schedule": "0 * * * *"
+    }
+  ]
 }
