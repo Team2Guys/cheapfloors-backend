@@ -49,8 +49,9 @@ describe('order email: source in the team copy only', () => {
     // purchase table — not up by the order number.
     expect(banner).toBeGreaterThan(team.html.indexOf('Order Confirmation</h1>'));
     expect(banner).toBeLessThan(team.html.indexOf('Purchase Details'));
-    expect(team.html).toContain('Order source details (team only)');
-    expect(team.html).toContain('gclid=Cj0KCQ-test');
+    // One source block only: the old details box at the end is gone.
+    expect(team.html.split('>Order source</p>')).toHaveLength(2);
+    expect(team.html).not.toContain('Order source details');
 
     expect(customer.to).toBe('buyer@example.com');
     expect(customer.html).not.toContain('Order source');

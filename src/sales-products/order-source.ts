@@ -292,49 +292,12 @@ export const formatDubaiTime = (value?: Date | string | null): string => {
 
 const SITE = 'https://cheapfloors.ae';
 
-/** The detail lines, as [label, value]. Empty values are kept as "-". */
-export const orderSourceLines = (
-  order: OrderSourceForEmail,
-): [string, string][] => {
-  const clickIds: string[] = [];
-  if (order.gclid) clickIds.push(`gclid=${order.gclid}`);
-  if (order.fbclid) clickIds.push(`fbclid=${order.fbclid}`);
-  if (Array.isArray(order.touchPath)) {
-    for (const touch of order.touchPath) {
-      if (!isPlainObject(touch) || !isPlainObject(touch.clickIds)) continue;
-      for (const [key, value] of Object.entries(touch.clickIds)) {
-        const entry = `${key}=${value}`;
-        if (key !== 'gclid' && key !== 'fbclid' && !clickIds.includes(entry)) {
-          clickIds.push(entry);
-        }
-      }
-    }
-  }
-  const landing = order.landingPage
-    ? order.landingPage.startsWith('http')
-      ? order.landingPage
-      : `${SITE}${order.landingPage}`
-    : '';
-  return [
-    ['Source (Tracked)', order.sourceTracked || order.channel || ''],
-    ['First touch', order.firstTouchDetail || ''],
-    ['Last touch', order.lastTouchDetail || ''],
-    ['First visit', formatDubaiTime(order.firstVisit)],
-    ['Landing page', landing],
-    [
-      'Order value',
-      typeof order.totalPrice === 'number'
-        ? `AED ${order.totalPrice.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-        : '',
-    ],
-    ['Click IDs', clickIds.join(', ')],
-  ].map(([label, value]) => [label, value || '-'] as [string, string]);
-};
-
 /**
  * The team-only source block shown just above "Purchase Details", matching
- * the cheapblinds order email. Empty when the order carried no source, so an
- * untracked order shows nothing instead of a "Not tracked" banner.
+ * the cheapblinds order email. It is the only source block in the team's
+ * emails (a second "details" box at the end repeated it and was removed).
+ * Empty when the order carried no source, so an untracked order shows
+ * nothing instead of a "Not tracked" banner.
  */
 export const orderSourceBannerHtml = (order: OrderSourceForEmail): string => {
   if (!order.channel) return '';
@@ -365,22 +328,5 @@ ${[
   ]
     .filter(Boolean)
     .join('\n')}
-</div>`;
-};
-
-/** The full source block at the end of the team's copy. */
-export const orderSourceDetailsHtml = (order: OrderSourceForEmail): string => {
-  if (!order.channel) return '';
-  const rows = orderSourceLines(order)
-    .map(
-      ([label, value]) =>
-        `<tr><td style="padding: 3px 12px 3px 0; color: #5b6170; white-space: nowrap; vertical-align: top; text-align: left;">${escapeHtml(label)}:</td><td style="padding: 3px 0; color: #111; text-align: left; overflow-wrap: anywhere;">${escapeHtml(value)}</td></tr>`,
-    )
-    .join('\n');
-  return `<div style="margin: 20px auto; max-width: 640px; padding: 12px 16px; border: 1px solid #e4e6eb; border-radius: 8px; font-family: Arial, sans-serif; font-size: 13px;">
-  <p style="margin: 0 0 8px; font-weight: bold; color: #111; text-align: left;">Order source details (team only)</p>
-  <table style="border-collapse: collapse; width: 100%;">
-${rows}
-  </table>
 </div>`;
 };

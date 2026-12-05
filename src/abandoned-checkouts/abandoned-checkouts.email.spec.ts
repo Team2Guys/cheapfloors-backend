@@ -105,6 +105,9 @@ describe('abandoned checkout email', () => {
     expect(html).toContain('Colour: Natural Oak');
     expect(html).toContain('4 pieces');
     expect(html).toContain('https://cheapfloors.ae/dashboard/abundant');
+    // The source shows once, in the block near the top.
+    expect(html.split('>Order source</p>')).toHaveLength(2);
+    expect(html).not.toContain('Order source details');
   });
 
   it('escapes what the customer typed and drops non-http images', () => {

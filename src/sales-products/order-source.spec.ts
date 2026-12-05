@@ -16,8 +16,6 @@ import {
   hideOrderSource,
   normalisePhone,
   orderSourceBannerHtml,
-  orderSourceDetailsHtml,
-  orderSourceLines,
   requestIsAdmin,
 } from './order-source';
 
@@ -323,19 +321,14 @@ describe('order email source blocks', () => {
     expect(html).not.toContain('<b>x</b>');
   });
 
-  it('banner and details are both empty for an order without a source', () => {
+  it('banner is empty for an order without a source', () => {
     expect(orderSourceBannerHtml({ totalPrice: 10 })).toBe('');
-    expect(orderSourceDetailsHtml({ totalPrice: 10 })).toBe('');
   });
 
-  it('detail lines follow the spec', () => {
-    const lines = Object.fromEntries(orderSourceLines(order));
-    expect(lines['Source (Tracked)']).toBe(SOURCE.sourceTracked);
-    expect(lines['First touch']).toBe('Meta Ads - Campaign "Nov Flooring"');
-    expect(lines['Last touch']).toBe(SOURCE.lastTouchDetail);
-    expect(lines['First visit']).toBe('02 Nov 2026, 19:14'); // Dubai time
-    expect(lines['Landing page']).toBe('https://cheapfloors.ae/spc-flooring/herringbone');
-    expect(lines['Order value']).toBe('AED 2,340.00');
-    expect(lines['Click IDs']).toBe('gclid=Cj0KCQ-test, fbclid=IwAR-test');
+  it('banner carries the first touch, first visit and landing page', () => {
+    const html = orderSourceBannerHtml(order);
+    expect(html).toContain('Meta Ads - Campaign &quot;Nov Flooring&quot;');
+    expect(html).toContain('02 Nov 2026, 19:14'); // Dubai time
+    expect(html).toContain('href="https://cheapfloors.ae/spc-flooring/herringbone"');
   });
 });

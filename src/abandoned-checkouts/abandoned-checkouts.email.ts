@@ -10,7 +10,6 @@ import {
   formatDubaiTime,
   OrderSourceForEmail,
   orderSourceBannerHtml,
-  orderSourceDetailsHtml,
 } from '../sales-products/order-source';
 import { AbandonedCheckout, CheckoutRow } from './abandoned-checkouts.lib';
 
@@ -258,7 +257,6 @@ export const renderAbandonedCheckoutEmail = (
       </table>
       <a href="${ABANDONED_ORDERS_URL}" style="display:block;width:220px;margin:28px auto 8px;padding:11px 10px;text-align:center;background-color:${BRAND_YELLOW};color:#000000;font-weight:bold;text-decoration:none;font-size:14px;">Open Abandoned Orders</a>
     </div>
-    ${orderSourceDetailsHtml(checkout)}
     <div style="padding:6px 24px 20px;font-size:12px;line-height:18px;color:#6b7280;text-align:center;">
       Sent once per abandoned checkout, about 30 minutes after the customer's last try. Customers who pay
       later are left out. Replying to this email writes to the customer.
