@@ -127,7 +127,7 @@ describe('abandoned checkout email', () => {
     expect(sendMail).toHaveBeenCalledTimes(1);
     const mail = sendMail.mock.calls[0][0];
     expect(mail.to).toBe(
-      'alisheikh1979@gmail.com,tgbncdigital@gmail.com,shiraz@twoguys.ae',
+      'orders@cheapfloors.ae,tgbncdigital@gmail.com,ordershubdxb@gmail.com,alisheikh1979@gmail.com',
     );
     expect(mail.from).toBe('Abandoned Checkout @CF <orders@example.com>');
     expect(mail.replyTo).toBe('omar@example.com');
