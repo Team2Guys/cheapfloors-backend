@@ -269,13 +269,14 @@ export const renderAbandonedCheckoutEmail = (
 };
 
 /**
- * Who gets these emails, as the management asked on 2026-12-01 (same list on
- * Two Guys).
+ * Who gets these emails: the order inboxes plus Ali's, as the team asked on
+ * 2026-12-05.
  */
 export const DEFAULT_ABANDONED_CHECKOUT_RECIPIENTS = [
-  'alisheikh1979@gmail.com',
+  'orders@cheapfloors.ae',
   'tgbncdigital@gmail.com',
-  'shiraz@twoguys.ae',
+  'ordershubdxb@gmail.com',
+  'alisheikh1979@gmail.com',
 ];
 
 /**
