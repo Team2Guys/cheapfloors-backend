@@ -72,6 +72,20 @@ const sendMail = async (mail: any): Promise<any> => {
 
 export const transporter = { sendMail };
 
+// Finance and purchasing get their own copy of every order confirmation with
+// the invoice PDF attached: the same inboxes and variables as Cheap Blinds
+// (cheapblinds-backend src/config/env.config.js), with the same defaults so a
+// deployment that never set them still reaches finance. Set one to a single
+// space to switch that copy off.
+export const invoiceRecipients = (): { team: string; to: string; tag: string }[] =>
+  [
+    { team: 'finance', to: process.env.FINANCE_MAIL ?? 'finance@twoguys.ae', tag: '[Finance]' },
+    { team: 'purchase', to: process.env.PURCHASE_MAIL ?? 'purchase@twoguys.ae', tag: '[Purchase]' },
+    { team: 'finance (second mailbox)', to: process.env.FINANCE_MAIL2 ?? 'mahmood@twoguys.ae', tag: '[Finance]' },
+  ]
+    .map((copy) => ({ ...copy, to: copy.to.trim() }))
+    .filter((copy) => copy.to);
+
 // Internal team inboxes for notifications. Unset ORDER_MAILn slots are
 // skipped so a missing variable can't inject a literal "undefined" recipient.
 export const teamRecipients = (): string =>
