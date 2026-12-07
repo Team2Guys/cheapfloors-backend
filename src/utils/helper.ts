@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client';
 import { CreateAppointmentInput } from '../appointments/dto/create-appointment.input';
 import { CreateRequestCallbackInput } from '../request_callbacks/dto/create-request-callback.input';
 import { CreateB2bQuoteInput } from '../b2b_quotes/dto/create-b2b-quote.input';
-import { transporter, teamRecipients } from './mailer';
+import { transporter, teamRecipients, invoiceRecipients } from './mailer';
+import { InvoiceOrder, invoiceNumber, renderInvoicePdf } from './invoice';
 import {
   contactUsEmailInput,
   orderEmailInput,
@@ -1035,11 +1036,8 @@ export const sendEmailHandler = async (
           <table class="purchase-table">
              <thead>
                 <tr>
-                   <th style="padding: 10px 2px; width: 50%" class="table-font">Product</th>
-                   <th style="padding: 10px 2px;  width: 15%; text-align: center;" class="table-font">Price excl VAT</th>
-                   <th style="padding: 10px 2px;  width: 10%; text-align: center;" class="table-font">VAT rate</th>
-                   <th style="padding: 10px 2px;  width: 12.5%; text-align: center;" class="table-font">VAT amount</th>
-                   <th style="padding: 10px 2px;  width: 15%; text-align: center;" class="table-font">Price incl VAT</th>
+                   <th style="padding: 10px 2px; width: 70%" class="table-font">Product</th>
+                   <th style="padding: 10px 2px;  width: 30%; text-align: center;" class="table-font">Price</th>
                 </tr>
              </thead>
 
@@ -1089,10 +1087,7 @@ export const sendEmailHandler = async (
                          </div>
                       </div>
                    </td>
-                   <td class="table-font" style="text-align:center; padding: 10px 2px;">${(product.totalPrice - ((product.totalPrice) - (product.totalPrice / 1.05))).toFixed(2) || 'Free'}</td>
-                   <td class="table-font" style="text-align:center; padding: 10px 2px;">5.00%</td>
-                   <td class="table-font" style="text-align:center; padding: 10px 2px;">${((product.totalPrice) - (product.totalPrice / 1.05)).toFixed(2) || 'Free'}</td>
-                   <td class="table-font" style="text-align:center; padding: 10px 2px;">${product.totalPrice.toFixed(2) || 'Free'}</td>
+                   <td class="table-font" style="text-align:center; padding: 10px 2px;">${Number(product.totalPrice) ? Number(product.totalPrice).toFixed(2) : 'Free'}</td>
                 </tr>
                 `,
           )
@@ -1148,18 +1143,14 @@ export const sendEmailHandler = async (
                       <table style="border-collapse: collapse;">
                          <tr>
                             <td colspan="5" style="padding: 8px;" class="table-font">Subtotal</td>
-                            <td style="padding: 8px;" class="table-font">${(subTotal - ((subTotal) - (subTotal / 1.05))).toFixed(2)}</td>
+                            <td style="padding: 8px;" class="table-font">${Number(subTotal || 0).toFixed(2)}</td>
                          </tr>
-                         <tr>
+                         <tr style="border-bottom: 2px solid #ccc;">
                             <td colspan="5" style="padding: 8px;" class="table-font">Shipment</td>
                             <td style="padding: 8px;" class="table-font">${shipmentFee === 0 ? 'Free' : shipmentFee}</td>
                          </tr>
-                          <tr style="border-bottom: 2px solid #ccc;">
-                              <td colspan="5" style="padding: 8px;" class="table-font">VAT</td>
-                              <td style="padding: 8px;" class="table-font">${(((totalPrice || 0) - ((subTotal - ((subTotal) - (subTotal / 1.05))))) - (shipmentFee || 0)).toFixed(2)}</td>
-                           </tr>
                          <tr>
-                            <td colspan="5" style="padding: 8px; font-weight: bold; " class="table-font">Total Incl. VAT</td>
+                            <td colspan="5" style="padding: 8px; font-weight: bold; " class="table-font">Total</td>
                             <td style="padding: 8px; font-weight: bold;" class="table-font">${totalPrice || 0}</td>
                          </tr>
                       </table>
@@ -1243,4 +1234,52 @@ export const sendEmailHandler = async (
       );
     }
   });
+
+  // Finance and purchasing get the customer's copy of a new order with the
+  // invoice the dashboard prints attached as a PDF, as on Cheap Blinds. Only
+  // for the confirmation: the shipped/delivered letters carry no purchase
+  // details. A new-order email only goes out once the order is paid (or is a
+  // free sample), but the record handed in can predate the paid flag, so the
+  // invoice is built as paid. If the PDF fails the copies still go out without
+  // it, and no failure here can reach the payment callback.
+  if (isNewOrderEmail) {
+    const invoiceOrder: InvoiceOrder = {
+      ...(orderDetails as unknown as InvoiceOrder),
+      paymentStatus: true,
+      transactionDate: orderDetails?.transactionDate || new Date(),
+    };
+
+    let attachments: { filename: string; content: Buffer; contentType: string }[] | undefined;
+    try {
+      attachments = [
+        {
+          filename: `${invoiceNumber(invoiceOrder)}.pdf`,
+          content: await renderInvoicePdf(invoiceOrder),
+          contentType: 'application/pdf',
+        },
+      ];
+    } catch (pdfError) {
+      console.error(`Invoice PDF failed for ${orderId}:`, (pdfError as Error)?.message ?? pdfError);
+    }
+
+    const copies = await Promise.allSettled(
+      invoiceRecipients().map((copy) =>
+        transporter.sendMail({
+          from: fromLine,
+          to: copy.to,
+          subject: `${copy.tag} ${subjectLine}`,
+          html: emailTemplate,
+          attachments,
+        }),
+      ),
+    );
+    copies.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        console.error(
+          `Order email (${invoiceRecipients()[index]?.team}) failed for ${orderId}:`,
+          result.reason?.message ?? result.reason,
+        );
+      }
+    });
+  }
 };
