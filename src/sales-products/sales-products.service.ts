@@ -16,6 +16,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CCAvenueService } from './ccavenue.service';
 import { cleanOrderSource, clip, normalisePhone } from './order-source';
+import { cleanDeliveryLocation } from './delivery-location';
 
 @Injectable()
 export class SalesProductsService {
@@ -48,6 +49,9 @@ export class SalesProductsService {
           products: createSalesProductInput.products,
           ...cleanOrderSource(source),
           phoneE164: normalisePhone(createSalesProductInput.phone),
+          deliveryLocation: cleanDeliveryLocation(
+            createSalesProductInput.deliveryLocation,
+          ),
         },
       });
       const orderId = `CF${10000 + created.id}`;
@@ -431,6 +435,9 @@ export class SalesProductsService {
           shipmentFee: shipmentFee,
           ...cleanOrderSource(source),
           phoneE164: normalisePhone(createSalesProductInput.phone),
+          deliveryLocation: cleanDeliveryLocation(
+            createSalesProductInput.deliveryLocation,
+          ),
         },
       });
       const orderId = `CF${10000 + created.id}`;

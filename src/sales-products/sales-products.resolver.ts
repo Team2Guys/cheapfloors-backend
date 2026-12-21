@@ -61,10 +61,15 @@ export class SalesProductsResolver {
     );
   }
 
+  // Public, so the admin-only fields (order source, delivery pin) are only
+  // filled in for an admin: the dashboard sends its token with this query.
   @Public()
   @Query(() => [paymentStatus], { name: 'AllOrders' })
-  findAll() {
-    return this.salesProductsService.findAll();
+  async findAll(@Context('req') req?: RequestLike) {
+    const orders = await this.salesProductsService.findAll();
+    return requestIsAdmin(req)
+      ? orders
+      : (orders ?? []).map((order) => hideOrderSource(order));
   }
 
   @Public()
@@ -90,8 +95,11 @@ export class SalesProductsResolver {
 
   @Public()
   @Query(() => [paymentStatus], { name: 'AllOrdersFree' })
-  findAllFreesample() {
-    return this.salesProductsService.findAllFreesample();
+  async findAllFreesample(@Context('req') req?: RequestLike) {
+    const orders = await this.salesProductsService.findAllFreesample();
+    return requestIsAdmin(req)
+      ? orders
+      : (orders ?? []).map((order) => hideOrderSource(order));
   }
 
   // Public for the thank-you and track-order pages, so the source fields

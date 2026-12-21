@@ -271,6 +271,10 @@ export class paymentStatus {
   /** CCAvenue's order_status when it reported back; null = never came back. */
   @Field({ nullable: true })
   gatewayStatus?: string;
+
+  /** Delivery pin shared at checkout, as a Google Maps link. Admin only. */
+  @Field({ nullable: true })
+  deliveryLocation?: string;
 }
 
 @ObjectType()

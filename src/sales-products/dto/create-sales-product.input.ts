@@ -112,6 +112,11 @@ export class CreateOrderInput {
   @Field(() => Date, { nullable: true })
   deliveryDate: Date;
 
+  // Optional delivery pin: "lat,lng" or a Google Maps link. The service
+  // stores it as a Google Maps link (delivery-location.ts) or not at all.
+  @Field({ nullable: true })
+  deliveryLocation?: string;
+
   // Not a column: the service turns it into the order's source columns.
   @Field(() => OrderSourceInput, { nullable: true })
   source?: OrderSourceInput;

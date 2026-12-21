@@ -308,6 +308,10 @@ model salesProducts {
   // with no gateway status is an abandoned checkout, one with a status other
   // than Success is a failed payment.
   gatewayStatus     String?
+  // Delivery pin the customer shared at checkout: always a Google Maps link
+  // (delivery-location.ts builds or checks it). Null when they shared none.
+  // Admin only, like the source fields above.
+  deliveryLocation  String?
 
   @@index([channel, checkoutDate])
   @@index([phoneE164])

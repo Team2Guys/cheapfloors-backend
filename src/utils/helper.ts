@@ -13,6 +13,7 @@ import {
   OrderSourceForEmail,
   orderSourceBannerHtml,
 } from '../sales-products/order-source';
+import { cleanDeliveryLocation } from '../sales-products/delivery-location';
 
 export const customHttpException = (error: any, status?: string) => {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -610,6 +611,19 @@ export const sendEmailHandler = async (
     shipmentFee,
   } = orderDetails;
 
+  // Delivery pin shared at checkout: checked again here, so only a Google
+  // Maps link can ever be put into the email.
+  const locationPin = cleanDeliveryLocation(orderDetails.deliveryLocation);
+  const locationPinRows = locationPin
+    ? `
+                         <tr>
+                            <th style="padding: 5px 5px 0px 5px;" class="table-font">Location pin:</th>
+                         </tr>
+                         <tr>
+                            <td style="padding: 0px 5px 5px 5px; width: 100%;" class="table-font"><a href="${locationPin.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a></td>
+                         </tr>`
+    : '';
+
   const formattedDate = new Date()
     .toLocaleDateString('en-US', {
       month: 'short',
@@ -1125,7 +1139,7 @@ export const sendEmailHandler = async (
                          </tr>
                          <tr>
                             <td style="padding: 0px 5px 5px 5px; width: 100%;" class="table-font">${address}, ${emirate}</td>
-                         </tr>
+                         </tr>${locationPinRows}
 
                           <tr>
                             <th style="padding: 5px 5px 0px 5px;" class="table-font">Shipping Type:</th>

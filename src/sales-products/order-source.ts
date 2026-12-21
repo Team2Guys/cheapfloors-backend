@@ -71,6 +71,7 @@ export const ADMIN_ONLY_ORDER_FIELDS = [
   'touchPath',
   'phoneE164',
   'gatewayStatus',
+  'deliveryLocation',
 ] as const;
 
 const MAX_TOUCHES = 10;
