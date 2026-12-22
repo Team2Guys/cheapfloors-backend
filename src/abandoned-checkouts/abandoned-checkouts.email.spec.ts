@@ -110,6 +110,26 @@ describe('abandoned checkout email', () => {
     expect(html).not.toContain('Order source details');
   });
 
+  it('links the location pin the customer shared, and only a Google Maps one', () => {
+    const pin = 'https://maps.app.goo.gl/AbCdEf123';
+    const withPin = renderAbandonedCheckoutEmail(
+      checkout({ deliveryLocation: pin }),
+      NOW,
+    ).html;
+    expect(withPin).toContain('Location pin');
+    expect(withPin).toContain(`href="${pin}"`);
+
+    expect(renderAbandonedCheckoutEmail(checkout(), NOW).html).not.toContain(
+      'Location pin',
+    );
+    const bad = renderAbandonedCheckoutEmail(
+      checkout({ deliveryLocation: 'https://evil.example/maps' }),
+      NOW,
+    ).html;
+    expect(bad).not.toContain('Location pin');
+    expect(bad).not.toContain('evil.example');
+  });
+
   it('escapes what the customer typed and drops non-http images', () => {
     const { html } = renderAbandonedCheckoutEmail(
       checkout({

@@ -624,6 +624,24 @@ export const sendEmailHandler = async (
                          </tr>`
     : '';
 
+  // The team's copy also shows the pin in its own block above Purchase
+  // Details, with the address beside it, so whoever arranges the delivery
+  // does not have to scroll to the address table to find it.
+  const pinHref = locationPin
+    ? locationPin
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+    : '';
+  const teamLocationPinHtml = locationPin
+    ? `<div style="margin: 18px 0 14px; padding: 12px 14px; background: #fdf8f3; border-left: 4px solid #feb907; text-align: left; font-family: Arial, sans-serif;">
+<p style="margin: 0 0 4px; font-size: 11px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #777;">Delivery location pin</p>
+<p style="margin: 2px 0 0; font-size: 13px; line-height: 1.5; font-weight: normal; color: #111; word-break: break-word;"><a href="${pinHref}" target="_blank" rel="noopener noreferrer" style="color: #1a56db; font-weight: bold;">Open in Google Maps</a></p>
+<p style="margin: 2px 0 0; font-size: 12px; line-height: 1.5; font-weight: normal; color: #555; word-break: break-all;">${pinHref}</p>
+</div>`
+    : '';
+
   const formattedDate = new Date()
     .toLocaleDateString('en-US', {
       month: 'short',
@@ -1200,14 +1218,14 @@ export const sendEmailHandler = async (
 
   // The team's copy of a new order (paid order or free sample) shows where the
   // customer came from in one block, just above Purchase Details. The
-  // customer's copy never does.
+  // customer's copy never does. The delivery pin block sits right under it.
   const isNewOrderEmail =
     orderStatus !== 'delivered' && orderStatus !== 'shipped';
   const source = orderDetails as unknown as OrderSourceForEmail;
   const teamTemplate = isNewOrderEmail
     ? emailTemplate.replace(
         '<!--CF_SOURCE_BANNER-->',
-        orderSourceBannerHtml(source),
+        () => `${orderSourceBannerHtml(source)}${teamLocationPinHtml}`,
       )
     : emailTemplate;
 

@@ -54,6 +54,7 @@ export class AbandonedCheckoutsService {
           emirate: true,
           country: true,
           note: true,
+          deliveryLocation: true,
           checkoutDate: true,
           checkout: true,
           paymentStatus: true,

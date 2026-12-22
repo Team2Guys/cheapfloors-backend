@@ -65,6 +65,45 @@ describe('order email: source in the team copy only', () => {
     expect(team.html).not.toContain('Order source');
   });
 
+  it('the delivery pin is its own block above Purchase Details in the team copy', async () => {
+    const pin = 'https://www.google.com/maps?q=25.204849,55.270783';
+    await sendEmailHandler({ ...order, deliveryLocation: pin } as any, 'buyer@example.com');
+    const [team, customer] = sent();
+
+    const block = team.html.indexOf('>Delivery location pin</p>');
+    expect(block).toBeGreaterThan(team.html.indexOf('>Order source</p>'));
+    expect(block).toBeLessThan(team.html.indexOf('Purchase Details'));
+    expect(team.html.slice(block, team.html.indexOf('Purchase Details'))).toContain(`href="${pin}"`);
+
+    // The customer keeps the one line under their address, without the team's block.
+    expect(customer.html).not.toContain('Delivery location pin');
+    expect(customer.html).toContain(`href="${pin}"`);
+  });
+
+  it('the team block shows without a tracked source, and never for a non-Google link', async () => {
+    const { channel, sourceTracked, lastTouchDetail, gclid, ...untracked } = order;
+    await sendEmailHandler(
+      { ...untracked, deliveryLocation: '25.2048,55.2708' } as any,
+      'buyer@example.com',
+    );
+    expect(sent()[0].html).toContain('>Delivery location pin</p>');
+    expect(sent()[0].html).toContain('href="https://www.google.com/maps?q=25.204800,55.270800"');
+
+    sendMail.mockClear();
+    await sendEmailHandler(
+      { ...order, deliveryLocation: 'https://evil.example/maps?q=1,2' } as any,
+      'buyer@example.com',
+    );
+    for (const mail of sent()) {
+      expect(mail.html).not.toContain('Delivery location pin');
+      expect(mail.html).not.toContain('evil.example');
+    }
+
+    sendMail.mockClear();
+    await sendEmailHandler(order as any, 'buyer@example.com');
+    expect(sent()[0].html).not.toContain('Delivery location pin');
+  });
+
   it('shipped and delivered updates carry no source', async () => {
     await sendEmailHandler({ ...order, deliveryDate: new Date() } as any, 'buyer@example.com', 'shipped');
     for (const mail of sent()) expect(mail.html).not.toContain('Order source');

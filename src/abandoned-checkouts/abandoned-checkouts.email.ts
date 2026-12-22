@@ -11,6 +11,7 @@ import {
   OrderSourceForEmail,
   orderSourceBannerHtml,
 } from '../sales-products/order-source';
+import { cleanDeliveryLocation } from '../sales-products/delivery-location';
 import { AbandonedCheckout, CheckoutRow } from './abandoned-checkouts.lib';
 
 const SITE = 'https://cheapfloors.ae';
@@ -29,6 +30,8 @@ export type AbandonedCheckoutRow = CheckoutRow &
     emirate: string | null;
     country: string;
     note: string | null;
+    /** The Google Maps pin the customer shared at checkout, when they did. */
+    deliveryLocation?: string | null;
     totalPrice: number;
     shipmentFee: number | null;
     products: unknown[];
@@ -199,6 +202,11 @@ export const renderAbandonedCheckoutEmail = (
     .filter((part, index, all) => part && all.indexOf(part) === index)
     .map(text)
     .join(', ');
+  // Checked again here, so only a Google Maps link can be put into the email.
+  const locationPin = cleanDeliveryLocation(checkout.deliveryLocation);
+  const locationPinHtml = locationPin
+    ? `<a href="${escapeHtml(locationPin)}" target="_blank" rel="noopener noreferrer" style="color:#000000;font-weight:bold;">Open in Google Maps</a>`
+    : '';
   const attempts =
     checkout.attempts > 1
       ? `Pressed Pay ${checkout.attempts} times (${checkout.attemptRows.map((row) => text(row.orderId)).join(', ')})`
@@ -235,6 +243,7 @@ export const renderAbandonedCheckoutEmail = (
             ${detailRow('Phone', phoneHtml)}
             ${detailRow('Email', emailHtml)}
             ${detailRow('Address', address)}
+            ${detailRow('Location pin', locationPinHtml)}
             ${detailRow('Note', text(checkout.note))}
             ${detailRow('Checkout', attempts)}
           </table>
