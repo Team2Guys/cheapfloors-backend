@@ -15,6 +15,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CCAvenueService } from './ccavenue.service';
+import { ccavenueBillingParams } from './ccavenue-billing';
 import { cleanOrderSource, clip, normalisePhone } from './order-source';
 import { cleanDeliveryLocation } from './delivery-location';
 
@@ -60,11 +61,6 @@ export class SalesProductsService {
         data: { orderId },
       });
 
-      const billingCity =
-        billing_data.city?.toLowerCase() === 'other'
-          ? billing_data.otherCity
-          : billing_data.city;
-
       const requestParams = this.ccavenue.buildRequestParams({
         merchant_id: process.env.CCAVENUE_MERCHANT_ID,
         order_id: orderId,
@@ -73,14 +69,7 @@ export class SalesProductsService {
         redirect_url: process.env.CCAVENUE_CALLBACK_URL,
         cancel_url: process.env.CCAVENUE_CALLBACK_URL,
         language: 'EN',
-        billing_name: `${billing_data.firstName} ${billing_data.lastName}`,
-        billing_address: billing_data.address,
-        billing_city: billingCity,
-        billing_state: billing_data.emirate,
-        billing_zip: '00000',
-        billing_country: billing_data.country,
-        billing_tel: billing_data.phone,
-        billing_email: billing_data.email,
+        ...ccavenueBillingParams(billing_data),
         merchant_param1: orderId,
       });
 

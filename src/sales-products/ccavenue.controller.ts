@@ -31,6 +31,13 @@ export class CCAvenueController {
 
     const success = params.order_status === 'Success';
 
+    // CCAvenue's own reason, or an "Invalid" order cannot be explained later.
+    if (!success) {
+      console.warn(
+        `[ccavenue] order ${params.order_id} ${params.order_status}: status_message=${params.status_message} failure_message=${params.failure_message} status_code=${params.status_code}`,
+      );
+    }
+
     if (params.order_id) {
       try {
         await this.salesProductsService.postpaymentStatus({
