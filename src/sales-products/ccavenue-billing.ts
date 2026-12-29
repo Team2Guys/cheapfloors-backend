@@ -42,6 +42,29 @@ const clean = (value: unknown, notAllowed: RegExp, max: number): string =>
     max,
   );
 
+/**
+ * The email, or nothing when CCAvenue may refuse it: it is documented to take
+ * only letters, digits, "@", "." and "_". An address cannot be reworded, and
+ * the field is optional, so it is left out rather than blocking the payment.
+ */
+const acceptedEmail = (value: unknown): string => {
+  const email = String(value ?? '').trim();
+  return /^[A-Za-z0-9._]+@[A-Za-z0-9._]+$/.test(email) ? email : '';
+};
+
+/**
+ * The billing field CCAvenue's message names ("billing city ..."), for the
+ * storefront to point the customer at. Null when it names none.
+ */
+export const refusedBillingField = (
+  ...messages: (string | undefined)[]
+): string | null =>
+  messages
+    .join(' ')
+    .toLowerCase()
+    .match(/billing[\s_]*(name|address|city|state|country|tel|email)/)?.[1] ??
+  null;
+
 /** The billing_* parameters, within CCAvenue's limits. */
 export const ccavenueBillingParams = (
   billing: BillingInput,
@@ -71,6 +94,6 @@ export const ccavenueBillingParams = (
     billing_tel: String(billing.phone ?? '')
       .replace(/[^\d+]/g, '')
       .slice(0, 20),
-    billing_email: String(billing.email ?? '').replace(/[\s&=]/g, ''),
+    billing_email: acceptedEmail(billing.email),
   };
 };

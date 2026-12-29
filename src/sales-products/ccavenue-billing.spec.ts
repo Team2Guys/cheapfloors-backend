@@ -1,4 +1,4 @@
-import { ccavenueBillingParams } from './ccavenue-billing';
+import { ccavenueBillingParams, refusedBillingField } from './ccavenue-billing';
 
 const billing = {
   firstName: 'Test',
@@ -71,6 +71,14 @@ describe('ccavenueBillingParams', () => {
     }
   });
 
+  it('leaves out an email CCAvenue may refuse', () => {
+    const email = (value: string) =>
+      ccavenueBillingParams({ ...billing, email: value }).billing_email;
+    expect(email('first.last_1@example.com')).toBe('first.last_1@example.com');
+    expect(email('me+shop@example.com')).toBe('');
+    expect(email('me@my-company.ae')).toBe('');
+  });
+
   it('uses otherCity for "Other" and falls back when nothing Latin is left', () => {
     expect(
       ccavenueBillingParams({ ...billing, city: 'Other', otherCity: 'Hatta' })
@@ -87,5 +95,21 @@ describe('ccavenueBillingParams', () => {
     expect(arabic.billing_name).toBe('Customer');
     expect(arabic.billing_city).toBe('Dubai');
     expect(arabic.billing_address).toBe('Dubai');
+  });
+});
+
+describe('refusedBillingField', () => {
+  it('reads the field from the CCAvenue message', () => {
+    expect(
+      refusedBillingField('Billing City required parameter missing', 'null'),
+    ).toBe('city');
+    expect(refusedBillingField(undefined, 'Invalid billing_address')).toBe(
+      'address',
+    );
+  });
+
+  it('is null when no field is named', () => {
+    expect(refusedBillingField('null', undefined)).toBeNull();
+    expect(refusedBillingField('Insufficient funds')).toBeNull();
   });
 });

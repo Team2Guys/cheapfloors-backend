@@ -2,6 +2,7 @@ import { Body, Controller, Post, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { Public } from '../decorators/public.decorator';
 import { CCAvenueService } from './ccavenue.service';
+import { refusedBillingField } from './ccavenue-billing';
 import { SalesProductsService } from './sales-products.service';
 
 @Controller('ccavenue')
@@ -59,6 +60,15 @@ export class CCAvenueController {
       success: String(success),
       order: params.order_id || '',
     });
+    // Why it did not go through, so the storefront can tell the customer.
+    if (!success && params.order_status) {
+      redirectParams.set('status', params.order_status);
+      const field = refusedBillingField(
+        params.status_message,
+        params.failure_message,
+      );
+      if (field) redirectParams.set('field', field);
+    }
 
     return res.redirect(
       302,
