@@ -1,11 +1,9 @@
 import {
-  Resolver,
-  Query,
-  Mutation,
-  Args,
-  Int,
-  Context,
-} from '@nestjs/graphql';
+  ForbiddenException,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import { Resolver, Query, Mutation, Args, Context } from '@nestjs/graphql';
 import { SalesProductsService } from './sales-products.service';
 import {
   ALL_RECORDS,
@@ -23,8 +21,16 @@ import {
   PaymentQueryDto,
 } from './dto/create-sales-product.input';
 import { Public } from '../decorators/public.decorator';
+import { AllowCustomer } from '../decorators/allow-customer.decorator';
+import { AdminGuard } from '../gaurds/admin.guard';
+import { AuthenticatedRequest } from '../type/express';
 import { hideOrderSource, RequestLike, requestIsAdmin } from './order-source';
 
+// Checkout and the thank-you page call createSalesProduct, freeSample,
+// postpaymentStatus, Order and Contact_email without a login, so those stay
+// @Public(). Everything else here returns or changes customer orders: the
+// dashboard-only operations need an admin token (AdminGuard), and usersOrders
+// needs the customer's own token.
 @Resolver(() => SalesProduct)
 export class SalesProductsResolver {
   constructor(private readonly salesProductsService: SalesProductsService) {}
@@ -61,9 +67,7 @@ export class SalesProductsResolver {
     );
   }
 
-  // Public, so the admin-only fields (order source, delivery pin) are only
-  // filled in for an admin: the dashboard sends its token with this query.
-  @Public()
+  @UseGuards(AdminGuard)
   @Query(() => [paymentStatus], { name: 'AllOrders' })
   async findAll(@Context('req') req?: RequestLike) {
     const orders = await this.salesProductsService.findAll();
@@ -72,7 +76,7 @@ export class SalesProductsResolver {
       : (orders ?? []).map((order) => hideOrderSource(order));
   }
 
-  @Public()
+  @UseGuards(AdminGuard)
   @Mutation(() => UpdateSalesProductStatus, { nullable: true })
   async updateOrderStatus(
     @Args('orderId', { type: () => String }) orderId: string,
@@ -81,8 +85,7 @@ export class SalesProductsResolver {
     return this.salesProductsService.updateOrderStatus(orderId, status);
   }
 
-
-    @Public()
+  @UseGuards(AdminGuard)
   @Mutation(() => UpdateSalesProductStatus, { nullable: true })
   async updateOrderDeliveryDate(
     @Args('orderId', { type: () => String }) orderId: string,
@@ -91,9 +94,7 @@ export class SalesProductsResolver {
     return this.salesProductsService.updateOrderdeliveryDate(orderId, deliveryDate);
   }
 
-
-
-  @Public()
+  @UseGuards(AdminGuard)
   @Query(() => [paymentStatus], { name: 'AllOrdersFree' })
   async findAllFreesample(@Context('req') req?: RequestLike) {
     const orders = await this.salesProductsService.findAllFreesample();
@@ -114,15 +115,29 @@ export class SalesProductsResolver {
     return requestIsAdmin(req) ? order : hideOrderSource(order);
   }
 
-  @Public()
+  // Not @Public(): the global AuthGuard requires a valid token, and
+  // @AllowCustomer() lets a customer's token through. The orders returned are
+  // always those of the token's own email. The email argument is kept so
+  // existing callers still validate; one that names another address is refused
+  // rather than silently answered with the caller's orders.
+  @AllowCustomer()
   @Query(() => [paymentStatus], { name: 'usersOrders' })
-  async OrdersMyMail(@Args('email', { type: () => String }) email: string) {
-    const orders = await this.salesProductsService.findOrderByMail(email);
-    // Never the order's source fields (admin only).
+  async OrdersMyMail(
+    @Context('req') req: AuthenticatedRequest,
+    @Args('email', { type: () => String, nullable: true }) email?: string,
+  ) {
+    const ownEmail = req.user?.email?.trim();
+    if (!ownEmail) {
+      throw new UnauthorizedException('Sign in to see your orders');
+    }
+    if (email && email.trim().toLowerCase() !== ownEmail.toLowerCase()) {
+      throw new ForbiddenException('You can only view your own orders');
+    }
+    const orders = await this.salesProductsService.findOrderByMail(ownEmail);
     return (orders ?? []).map((order) => hideOrderSource(order));
   }
 
-  @Public()
+  @UseGuards(AdminGuard)
   @Query(() => ALL_RECORDS, { name: 'GET_ALL_RECORDS' })
   get_all_records() {
     return this.salesProductsService.get_all_records();
@@ -134,13 +149,13 @@ export class SalesProductsResolver {
     return this.salesProductsService.contactUs(contactUsEmail);
   }
 
-  @Public()
+  @UseGuards(AdminGuard)
   @Query(() => monthlyChart, { name: 'MONTHLYCHARTS' })
   getMonthlyAppointments() {
     return this.salesProductsService.getMonthlyAppointments();
   }
 
-  @Public()
+  @UseGuards(AdminGuard)
   @Query(() => [Last7DaysStat], { name: 'WEEKLYCHARTS' })
   getLast7DaysStats() {
     return this.salesProductsService.getLast7DaysStats();
